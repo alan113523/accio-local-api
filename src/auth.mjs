@@ -4,9 +4,11 @@ import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { desktopRequest } from './desktop.mjs';
 
 export const GATEWAY = 'https://phoenix-gw.alibaba.com';
 export const APP_VERSION = process.env.ACCIO_APP_VERSION || '0.34.5';
+export const appVersion = () => desktopRequest.getStore()?.version || APP_VERSION;
 export const APP_KEY = process.platform === 'win32' ? '35336201' : '35337600';
 export class ApiError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
@@ -24,7 +26,7 @@ async function readOfficialSpace() {
 export async function upstreamJson(path, options = {}, fetchImpl = fetch) {
   const response = await fetchImpl(new URL(path, GATEWAY), {
     ...options, headers: { 'content-type': 'application/json', accept: 'application/json',
-      'x-app-version': APP_VERSION, 'x-os': process.platform, 'x-language': 'zh', ...options.headers },
+      'x-app-version': appVersion(), 'x-os': process.platform, 'x-language': 'zh', ...options.headers },
     redirect: 'error', signal: options.signal || AbortSignal.timeout(20000),
   });
   if (!response.ok) {
@@ -91,7 +93,7 @@ export class AccioAuth {
     }
   }
   headers() {
-    return { utdid: this.installationId, 'x-utdid': this.installationId, version: APP_VERSION,
+    return { utdid: this.installationId, 'x-utdid': this.installationId, version: appVersion(),
       'x-deploy-target': 'desktop', ...(this.contextData?.routeRegion ? { 'x-accio-route-region': this.contextData.routeRegion } : {}),
       ...(this.contextData?.teamId ? { 'x-team-id': this.contextData.teamId } : {}) };
   }
@@ -102,13 +104,13 @@ export class AccioAuth {
       || (space.kind === 'team' && (typeof space.teamId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(space.teamId)))) {
       throw new ApiError(503, 'official_space_unavailable', 'Open Accio and select a valid space before using the local API');
     }
-    const contextKey = JSON.stringify([space.kind, space.accountId, space.teamId ?? null]);
+    const contextKey = JSON.stringify([space.kind, space.accountId, space.teamId ?? null, appVersion()]);
     if (this.contextData && this.contextKey === contextKey) return this.contextData;
     if (this.contextPromise) { await this.contextPromise; return this.context(signal); }
     this.contextData = null; this.contextKey = null;
     this.contextPromise = (async () => {
       const data = await this.withToken(currentToken => upstreamJson('/api/auth/userinfo', { method: 'POST', headers: this.headers(),
-        body: JSON.stringify({ accessToken: currentToken, utdid: this.installationId, version: APP_VERSION }), signal }, this.fetch));
+        body: JSON.stringify({ accessToken: currentToken, utdid: this.installationId, version: appVersion() }), signal }, this.fetch));
       if (![data.userId, data.accioId].some(id => id != null && String(id) === space.accountId)) {
         throw new ApiError(503, 'space_account_mismatch', 'The local API login and the selected Accio space belong to different accounts; sign in to the same account');
       }
@@ -139,7 +141,7 @@ export class AccioAuth {
     }
     this.pending = null;
     const data = await upstreamJson('/api/oauth/token', { method: 'POST', headers: this.headers(), body: JSON.stringify({
-      code, codeVerifier: pending.verifier, clientId: 'accio-work', redirectUri: pending.redirectUri, utdid: this.installationId, version: APP_VERSION,
+      code, codeVerifier: pending.verifier, clientId: 'accio-work', redirectUri: pending.redirectUri, utdid: this.installationId, version: appVersion(),
     }) }, this.fetch);
     await this.accept(data);
     this.contextData = null;
@@ -178,7 +180,7 @@ export class AccioAuth {
       && this.credentials.expiresAt > this.now() + 45000) return this.credentials.accessToken;
     if (!this.refreshing) this.refreshing = (async () => {
       const data = await upstreamJson('/api/auth/refresh_token', { method: 'POST', headers: this.headers(), body: JSON.stringify({
-        accessToken: this.credentials.accessToken, refreshToken: this.credentials.refreshToken, utdid: this.installationId, version: APP_VERSION,
+        accessToken: this.credentials.accessToken, refreshToken: this.credentials.refreshToken, utdid: this.installationId, version: appVersion(),
       }) }, this.fetch);
       await this.accept(data, true);
       this.contextData = null;

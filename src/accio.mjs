@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { APP_VERSION, APP_KEY, GATEWAY, ApiError, upstreamJson } from './auth.mjs';
+import { appVersion, APP_KEY, GATEWAY, ApiError, upstreamJson } from './auth.mjs';
 import { nativeHeaders } from './signing.mjs';
+import { desktopRequest } from './desktop.mjs';
 
 export function modelAlias(model) {
   return model.modelDisplayName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -12,7 +13,8 @@ export class AccioClient {
     return this.auth.withToken ? this.auth.withToken(operation) : this.auth.token().then(operation);
   }
   async models(signal) {
-    const context = await this.auth.context?.(signal), contextKey = JSON.stringify(context ?? null);
+    const context = await this.auth.context?.(signal);
+    const contextKey = JSON.stringify([context ?? null, appVersion(), desktopRequest.getStore()?.fingerprint]);
     const routeHeaders = this.auth.headers?.();
     if (this.catalog && this.catalogContext === contextKey && Date.now() - this.catalogAt < 60000) return this.catalog;
     const config = await this.metadata(token => upstreamJson('/api/llm/config/v2', { method: 'POST', headers: routeHeaders, body: JSON.stringify({ token, supportAutoModel: false }), signal }, this.fetch));
@@ -60,7 +62,7 @@ export class AccioClient {
     const signedHeaders = await this.sign(url, signal, this.auth.credentials?.sgcookie);
     const response = await this.fetch(url, {
       method: 'POST', headers: { 'content-type': 'application/json', accept: 'text/event-stream',
-        version: APP_VERSION, appKey: APP_KEY, 'x-app-version': APP_VERSION, 'x-os': process.platform, 'x-language': 'zh',
+        version: appVersion(), appKey: APP_KEY, 'x-app-version': appVersion(), 'x-os': process.platform, 'x-language': 'zh',
         ...routeHeaders, ...signedHeaders },
       body: JSON.stringify(body), signal, redirect: 'error',
     });

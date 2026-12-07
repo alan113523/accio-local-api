@@ -16,8 +16,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 1780,
-      "sha256": "0e755b3b65bbddb7f2cd0bbab2f4f5e0d62adc13cb588543d9945d2cf76105b7"
+      "bytes": 2068,
+      "sha256": "8995c6453b0eb09b3985bb84dd42b29de2a612998f23ee66a9ebcb7de080938e"
     },
     {
       "path": "EXCLUSIONS.md",
@@ -31,8 +31,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 11462,
-      "sha256": "c6503b088f59495d27c35796ee817845c3687005fe1b022734f366ad900d9f9e"
+      "bytes": 11727,
+      "sha256": "ae2dc4263bb49256a3f35009fa3d3b0805c1da6c39d3535122624258f37bccf4"
     },
     {
       "path": "docs/ACCIO-IMAGES.md",
@@ -71,8 +71,8 @@
     },
     {
       "path": "install-mac.mjs",
-      "bytes": 4042,
-      "sha256": "1953e7e0a4dc6100b7628085868a616cf9d18fe96ccfb1e6421e3f55c957a5ab"
+      "bytes": 4061,
+      "sha256": "cad5cd93ba442ec7a174117a12c4419a8276fa48c6389999a3b2170b7e709afb"
     },
     {
       "path": "install-windows.ps1",
@@ -171,18 +171,23 @@
     },
     {
       "path": "src/accio.mjs",
-      "bytes": 7441,
-      "sha256": "a796f724e8560ddf74d42d3df2d02ba6f513d8d4de8ba63bb37fab9d5297d269"
+      "bytes": 7556,
+      "sha256": "3613f84b6509016341e77df7447b470ae38c59cceb209f24c704ec316b0ddb32"
     },
     {
       "path": "src/auth.mjs",
-      "bytes": 10840,
-      "sha256": "1fc873bdb3515993cc303c5ba6c7bc4218b58a747f7c5b78ce608c6ffbd2e556"
+      "bytes": 10990,
+      "sha256": "f5699b12f100854f93dfc55c64f2df1add727e5061db830a1a846f68e56c1050"
     },
     {
       "path": "src/cli.mjs",
       "bytes": 948,
       "sha256": "fe990888bd8c80de8a1fe69d4e464ad7188c8747422dcd415399f831b104f0a0"
+    },
+    {
+      "path": "src/desktop.mjs",
+      "bytes": 3524,
+      "sha256": "1fa8dfb44e4177a5cb1667bcc855a9a06979daacde00cdc9469350244d263933"
     },
     {
       "path": "src/images.mjs",
@@ -197,12 +202,12 @@
     {
       "path": "src/media.mjs",
       "bytes": 6164,
-      "sha256": "2b37a3b71d783f2709d9f09c4cc70833ce4b1a8d301f5aafc3d359ef92eab844"
+      "sha256": "63d192bdfe2acbd262b0d876da4b5d1571b5f897f36a7df796ace9e0251726ee"
     },
     {
       "path": "src/native-signing.cjs",
-      "bytes": 3113,
-      "sha256": "2687e6502b733a1db78323b96c46e4ac0410f6b5088f2aa192dd96f8726bf635"
+      "bytes": 4177,
+      "sha256": "05194b82c401aeadf9f9002da8e17e5ef8aa648d335b84bb0c45869ce10f0ef6"
     },
     {
       "path": "src/protocol.mjs",
@@ -211,13 +216,13 @@
     },
     {
       "path": "src/server.mjs",
-      "bytes": 13916,
-      "sha256": "57629015950689fb08348bb1bb34cbc9a3fb44d8de898a4f3d2052eca76e9322"
+      "bytes": 14438,
+      "sha256": "a676b40912886f6dff9b5f9cb8ff4b3dd4da969cd1fb06f51e5761df5bd755b2"
     },
     {
       "path": "src/signing.mjs",
-      "bytes": 3313,
-      "sha256": "be9e6aedf229f6df142ac48ddac385a0c3c0521e12e71f27a6092ab074f471c4"
+      "bytes": 3833,
+      "sha256": "be30f6409f073adce088662e4a23205b0089ff3589b0b2b2eef188ddf4fdf364"
     },
     {
       "path": "src/windows-store.ps1",
@@ -253,6 +258,11 @@
       "path": "test/concurrency.test.mjs",
       "bytes": 2271,
       "sha256": "b5bba18496e8224cf7fa97cae2a82652c95fd61071b6b801a16fba6794e5785d"
+    },
+    {
+      "path": "test/desktop.test.mjs",
+      "bytes": 6521,
+      "sha256": "92a8004cce3212c4f3de0d253b06235645a72227144834e2cf149ba5605fd9fa"
     },
     {
       "path": "test/images.test.mjs",

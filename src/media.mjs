@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { APP_VERSION, GATEWAY, ApiError } from './auth.mjs';
+import { appVersion, GATEWAY, ApiError } from './auth.mjs';
 import { imagePart } from './images.mjs';
 
 const invalid = message => { throw new ApiError(400, 'invalid_image_request', message); };
@@ -51,7 +51,7 @@ export class AccioImages {
     const request = mediaRequest(body, edit);
     await this.auth.context(signal);
     const accessToken = await this.auth.token();
-    const payload = { ...request, accessToken, requestId: randomUUID(), messageId: randomUUID(), clientVersion: APP_VERSION };
+    const payload = { ...request, accessToken, requestId: randomUUID(), messageId: randomUUID(), clientVersion: appVersion() };
     const response = await this.fetch(new URL(edit ? '/api/media/image/edit' : '/api/media/image/generate', GATEWAY), {
       method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', ...this.auth.headers() },
       body: JSON.stringify(payload), signal, redirect: 'error',

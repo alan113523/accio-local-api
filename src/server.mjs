@@ -10,6 +10,7 @@ import { AccioAuth, ApiError } from './auth.mjs';
 import { AccioClient } from './accio.mjs';
 import { convertRequest, Completion } from './protocol.mjs';
 import { AccioImages } from './media.mjs';
+import { desktopRequest, inspectDesktop } from './desktop.mjs';
 
 const installSettingsPath = new URL('../windows-install.json', import.meta.url);
 const API_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -62,9 +63,12 @@ function errorBody(error, protocol) {
     : { error: { message, type: code, code } };
 }
 
-export function createApi({ key, auth, client, images, timeoutMs = 120000, imageTimeoutMs = 360000, concurrency = 50 }) {
+export function createApi({ key, auth, client, images, timeoutMs = 120000, imageTimeoutMs = 360000, concurrency = 50, desktop }) {
   const active = new Set();
-  const server = http.createServer(async (req, res) => {
+  const server = http.createServer((req, res) => {
+    desktopRequest.run({}, () => handleRequest(req, res));
+  });
+  async function handleRequest(req, res) {
     const controller = new AbortController();
     const imageRequest = req.method === 'POST' && /^\/v1\/images\/(generations|edits)(?:\?|$)/.test(req.url);
     const timer = setTimeout(() => controller.abort(), imageRequest ? imageTimeoutMs : timeoutMs);
@@ -75,11 +79,16 @@ export function createApi({ key, auth, client, images, timeoutMs = 120000, image
       if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) throw new ApiError(403, 'invalid_host', 'Use the localhost API address');
       const url = new URL(req.url, `http://127.0.0.1:${port}`);
       protocol = url.pathname === '/v1/messages' ? 'anthropic' : 'openai';
-      if (url.pathname === '/health' && req.method === 'GET') return json(res, 200, { status: 'running', version: API_VERSION });
+      if (url.pathname === '/health' && req.method === 'GET') {
+        const installed = await desktop?.();
+        return json(res, 200, { status: 'running', version: API_VERSION,
+          ...(installed && { desktop: { version: installed.version, signing: installed.signing } }) });
+      }
       if (url.pathname === '/auth/callback' && req.method === 'GET') {
         let location = '/auth/error';
         try {
           if (url.searchParams.getAll('state').length !== 1 || url.searchParams.getAll('code').length !== 1) throw new ApiError(400, 'invalid_oauth_callback', 'Invalid OAuth callback');
+          if (desktop) Object.assign(desktopRequest.getStore(), await desktop());
           await auth.callback(url.searchParams.get('state'), url.searchParams.get('code'));
           client.catalog = null;
           location = '/auth/done';
@@ -94,6 +103,7 @@ export function createApi({ key, auth, client, images, timeoutMs = 120000, image
       }
       if (req.headers.origin) throw new ApiError(403, 'browser_access_disabled', 'Browser-origin requests are disabled');
       if (!authenticated(req, key)) throw new ApiError(401, 'authentication_error', 'A valid local API key is required');
+      if (desktop) Object.assign(desktopRequest.getStore(), await desktop());
       if (req.method === 'POST' && url.pathname === '/auth/start') return json(res, 200, { url: auth.begin(`http://127.0.0.1:${port}`) });
       if (req.method === 'GET' && url.pathname === '/status') return json(res, 200, {
         authenticated: Boolean(auth.credentials), modelCount: client.catalog?.length ?? 0, addedSystemPromptChars: 0,
@@ -178,7 +188,7 @@ export function createApi({ key, auth, client, images, timeoutMs = 120000, image
         else res.end((protocol === 'anthropic' ? 'event: error\n' : '') + 'data: ' + JSON.stringify(errorBody(effective, protocol)) + '\n\n');
       }
     } finally { clearTimeout(timer); if (reserved) active.delete(controller); }
-  });
+  }
   server.requestTimeout = 15000; server.headersTimeout = 10000;
   server.on('close', () => { for (const controller of active) controller.abort(); });
   return server;
@@ -189,7 +199,7 @@ export async function main() {
   const key = await apiKey();
   if (process.platform === 'win32') process.env.ACCIO_API_STATE_DIR = STATE_DIR;
   const auth = new AccioAuth(); await auth.init();
-  const server = createApi({ key, auth, client: new AccioClient(auth), images: new AccioImages(auth) });
+  const server = createApi({ key, auth, desktop: inspectDesktop, client: new AccioClient(auth), images: new AccioImages(auth) });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(PORT, '127.0.0.1', resolve); });
   console.log(`Accio Local API ${API_VERSION} listening on http://127.0.0.1:${PORT}`);
   for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { server.close(); server.closeAllConnections(); setTimeout(() => process.exit(0), 100).unref(); });

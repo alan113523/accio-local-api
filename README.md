@@ -117,7 +117,7 @@ curl http://127.0.0.1:18437/v1/messages \
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
-| GET | `/health` | 无需 Key 的健康检查 |
+| GET | `/health` | 无需 Key 的健康检查，包含已安装 Accio 版本和签名兼容性 |
 | GET | `/status` | 登录状态、本地生成并发上限与活跃请求数 |
 | GET | `/v1/models` | 实时模型目录 |
 | GET | `/quota` | 当前所选空间的订阅额度 |
@@ -168,7 +168,7 @@ Accio 后端默认使用原生模型代码 `gpt-image-2`；这是 Accio 网关�
 
 **出现 `space_account_mismatch` / `official_space_unavailable`？** 在官方客户端选择有效空间，并确保桥接独立登录属于同一账号；不会自动回退到个人池。
 
-**Windows 签名失败？** 检查安装配置中的官方 Accio 路径和客户端版本。直接开发运行时需设置 `ACCIO_DESKTOP_EXE`、`ACCIO_APP_VERSION`、`ACCIO_API_STATE_DIR`；安装后优先使用启动脚本。
+**Windows 签名失败？** 查看 `GET /health` 的 `desktop.version` 和 `desktop.signing`。签名状态不可用时，`stage` 显示失败阶段。桥接在下一次健康检查或 API 请求时识别配置路径上的 Accio 更新，读取官方安装包版本、重新检查签名并刷新模型目录。自行启动时，`ACCIO_DESKTOP_EXE` 指定官方程序路径，`ACCIO_APP_VERSION` 用于无法读取安装包版本时的回退。
 
 **升级如何处理？** macOS 安装器备份并覆盖自有白名单文件；Windows 拒绝覆盖已有目录，安装新目录并重新登录，先保留旧状态。没有自动更新器。
 
